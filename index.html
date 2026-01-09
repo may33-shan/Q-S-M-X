@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生日盲盒</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 烟花背景 */
+        #fireworks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* 内容层 */
+        .content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            font-weight: bold;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .box {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(145deg, rgba(102, 126, 234, 0.9), rgba(118, 75, 162, 0.9));
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .box::before {
+            content: '🎁';
+            font-size: 4rem;
+            transition: all 0.3s ease;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .box.open {
+            background: linear-gradient(145deg, rgba(240, 147, 251, 0.9), rgba(245, 87, 108, 0.9));
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .box.open::before {
+            opacity: 0;
+        }
+
+        .box-content {
+            position: absolute;
+            font-size: 3rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .box.open .box-content {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .box {
+                width: 120px;
+                height: 120px;
+            }
+            
+            .box::before {
+                font-size: 3rem;
+            }
+            
+            .box-content {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .box {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .box::before {
+                font-size: 2.5rem;
+            }
+            
+            .box-content {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 烟花背景 -->
+    <canvas id="fireworks"></canvas>
+    
+    <!-- 内容层 -->
+    <div class="content">
+        <h1>生日盲盒惊喜</h1>
+        <div class="container">
+            <div class="row">
+                <div class="box" data-index="0">
+                    <div class="box-content">星</div>
+                </div>
+                <div class="box" data-index="1">
+                    <div class="box-content">画</div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="box" data-index="2">
+                    <div class="box-content">密</div>
+                </div>
+                <div class="box" data-index="3">
+                    <div class="box-content">信</div>
+                </div>
+                <div class="box" data-index="4">
+                    <div class="box-content">琴</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 烟花动画代码
+        class Firework {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 8;
+                this.speedY = Math.random() * -15 - 10;
+                this.gravity = 0.2;
+                this.hue = Math.random() * 360;
+                this.brightness = 50 + Math.random() * 30;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+                this.exploded = false;
+                this.particles = [];
+            }
+
+            update() {
+                if (!this.exploded) {
+                    this.speedY += this.gravity;
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    this.alpha -= this.decay;
+
+                    if (this.speedY >= 0) {
+                        this.explode();
+                    }
+                } else {
+                    for (let i = this.particles.length - 1; i >= 0; i--) {
+                        this.particles[i].update();
+                        if (this.particles[i].alpha <= 0) {
+                            this.particles.splice(i, 1);
+                        }
+                    }
+                }
+            }
+
+            explode() {
+                this.exploded = true;
+                const particleCount = Math.random() * 50 + 30;
+                for (let i = 0; i < particleCount; i++) {
+                    this.particles.push(new Particle(this.x, this.y, this.hue));
+                }
+            }
+
+            draw() {
+                if (!this.exploded) {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.fillStyle = `hsl(${this.hue}, 100%, ${this.brightness}%)`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    for (const particle of this.particles) {
+                        particle.draw();
+                    }
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y, hue) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 6;
+                this.speedY = (Math.random() - 0.5) * 6;
+                this.gravity = 0.1;
+                this.hue = hue;
+                this.brightness = 50 + Math.random() * 50;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+            }
+
+            update() {
+                this.speedY += this.gravity;
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.alpha -= this.decay;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = `hsl(${this.hue}, 100%, ${this.brightness}%)`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 初始化画布
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 存储烟花
+        let fireworks = [];
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // 半透明黑色背景，产生拖尾效果
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 随机生成新烟花
+            if (Math.random() < 0.05) {
+                fireworks.push(new Firework());
+            }
+
+            // 更新和绘制烟花
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].update();
+                fireworks[i].draw();
+                
+                // 移除已消失的烟花
+                if (fireworks[i].exploded && fireworks[i].particles.length === 0) {
+                    fireworks.splice(i, 1);
+                }
+            }
+        }
+
+        // 启动动画
+        animate();
+
+        // 音效文本
+        const sounds = [
+            '公主，生日快乐',
+            '天天开心',
+            '赚大钱',
+            '发大财',
+            '幸福到永远'
+        ];
+
+        // 初始化语音合成
+        const synth = window.speechSynthesis;
+
+        // 为每个盲盒添加点击事件
+        document.querySelectorAll('.box').forEach(box => {
+            box.addEventListener('click', function() {
+                // 如果已经打开，不再处理
+                if (this.classList.contains('open')) return;
+                
+                // 添加打开类
+                this.classList.add('open');
+                
+                // 获取索引
+                const index = parseInt(this.dataset.index);
+                
+                // 播放音效
+                const utterance = new SpeechSynthesisUtterance(sounds[index]);
+                utterance.lang = 'zh-CN';
+                utterance.pitch = 1;
+                utterance.rate = 1;
+                synth.speak(utterance);
+            });
+        });
+    </script>
+</body>
+</html>
